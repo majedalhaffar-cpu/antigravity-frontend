@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد تحليل إعلانات المنافسين</title>
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar or Header -->
+        <header class="dashboard-header">
+            <h1><span class="gradient-text">داشبورد</span> تحليل المنافسين بالذكاء الاصطناعي</h1>
+            <p>أدخل بيانات المنافس للحصول على تحليل شامل لحملاته على Google و Meta</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <!-- Form Section -->
+            <section class="form-section glass-panel">
+                <form id="analyzer-form">
+                    <div class="input-group">
+                        <label for="keyword">اسم الشركة أو الكلمة المفتاحية (بحث Google)</label>
+                        <input type="text" id="keyword" name="keyword" placeholder="مثال: شركة سياحة..." required>
+                    </div>
+                    <div class="input-group">
+                        <label for="facebook_url">رابط صفحة فيسبوك أو انستغرام (بحث Meta)</label>
+                        <input type="url" id="facebook_url" name="facebook_url" placeholder="https://www.facebook.com/... " required>
+                    </div>
+                    <div class="input-group" style="display: none;">
+                        <label for="webhook_url">رابط Webhook (n8n لبدء التحليل)</label>
+                        <input type="url" id="webhook_url" name="webhook_url" value="https://cimsaun8n.com/webhook/start-analysis" required>
+                    </div>
+                    <div class="input-group" style="display: none;">
+                        <label for="poll_webhook_url">رابط فحص النتائج (Webhook لجلب النتائج من قاعدة البيانات)</label>
+                        <input type="url" id="poll_webhook_url" name="poll_webhook_url" value="https://cimsaun8n.com/webhook/poll-results" required>
+                    </div>
+                    <button type="submit" class="submit-btn" id="submit-btn">
+                        <span>بحث وتحليل</span>
+                        <div class="spinner hidden" id="btn-spinner"></div>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Loading State -->
+            <section id="loading-state" class="loading-state hidden">
+                <div class="radar-spinner"></div>
+                <h2>جاري تحليل بيانات المنافس...</h2>
+                <p>يقوم الذكاء الاصطناعي حالياً بجمع الإعلانات وتحليل النصوص والفيديوهات (قد يستغرق بضع دقائق).</p>
+            </section>
+
+            <!-- Error State -->
+            <section id="error-state" class="error-state hidden glass-panel">
+                <h2>حدث خطأ أثناء الاتصال</h2>
+                <p id="error-message"></p>
+            </section>
+
+            <!-- Results Section -->
+            <section id="results-section" class="results-section hidden">
+                <div class="results-grid" id="results-container">
+                    <!-- Cards will be injected here via JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
