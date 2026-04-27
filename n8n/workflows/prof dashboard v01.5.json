@@ -1,0 +1,1050 @@
+{
+  "name": "prof dashboard v01.5",
+  "nodes": [
+    {
+      "parameters": {
+        "tableId": "competitor_ads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "competitor_name",
+              "fieldValue": "={{$json.competitor_name}}"
+            },
+            {
+              "fieldId": "platform",
+              "fieldValue": "={{$json.platform}}"
+            },
+            {
+              "fieldId": "raw_ad_text",
+              "fieldValue": "={{$json.raw_ad_text}}"
+            },
+            {
+              "fieldId": "media_url",
+              "fieldValue": "={{$json.media_url}}"
+            },
+            {
+              "fieldId": "ad_link",
+              "fieldValue": "={{$json.ad_link}}"
+            },
+            {
+              "fieldId": "ai_offer",
+              "fieldValue": "={{$json.ai_offer}}"
+            },
+            {
+              "fieldId": "ai_keywords",
+              "fieldValue": "={{$json.ai_keywords}}"
+            },
+            {
+              "fieldId": "ai_cta",
+              "fieldValue": "={{$json.ai_cta}}"
+            },
+            {
+              "fieldId": "request_id",
+              "fieldValue": "={{$json.request_id}}"
+            },
+            {
+              "fieldId": "analysis",
+              "fieldValue": "={{$json.analysis}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        912
+      ],
+      "id": "9f6e6d29-aa88-4a80-8848-074bd9344882",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "x",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let agentOutput = $json.output;\n\nif (typeof agentOutput === 'string') {\n  try {\n    agentOutput = JSON.parse(agentOutput);\n  } catch (e) {\n    agentOutput = {};\n  }\n}\n\n// جلب request_id من Webhook الأساسي\nconst requestId = $('Webhook').first().json.body.request_id;\nconst originalKeyword = $('Webhook').first().json.body.keyword;\n\n// إيقاف هلوسة الذكاء الاصطناعي: إذا لم يكن هناك إعلان أصلاً من SerpAPI\nif ($json.no_ads_found === true) {\n  return {\n    json: {\n      request_id: requestId,\n      competitor_name: originalKeyword || \"غير معروف\",\n      platform: \"Google Ads\",\n      raw_ad_text: \"لا توجد إعلانات مدفوعة ظاهرة.\",\n      media_url: \"\",\n      ad_link: \"\",\n      ai_offer: \"لا يوجد إعلان لتحليله\",\n      ai_keywords: [],\n      ai_cta: \"لا يوجد\",\n      analysis: {},\n      is_empty: true // أضفنا هذا الفلاج لنستخدمه في الفرونت اند\n    }\n  };\n}\n\n// الحالة الطبيعية لو وجد إعلانات\nreturn {\n  json: {\n    request_id: requestId,\n    competitor_name: agentOutput.competitor_name || originalKeyword || \"غير معروف\",\n    platform: \"Google Ads\",\n    raw_ad_text: $json.ad_text || \"غير متوفر\",\n    media_url: $json.media_url || \"بدون رابط\",\n    ad_link: $json.media_url || \"بدون رابط\",\n    ai_offer: agentOutput.ai_offer || \"غير واضح\",\n    ai_keywords: agentOutput.ai_keywords || [],\n    ai_cta: agentOutput.ai_cta || \"غير واضح\",\n    analysis: agentOutput,\n    is_empty: false\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        656
+      ],
+      "id": "dcd8c8b9-c017-49f6-880a-4b52dcc0f5df",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.body.keyword }}"
+            },
+            {
+              "name": "gl",
+              "value": "us"
+            },
+            {
+              "name": "hl",
+              "value": "en"
+            },
+            {
+              "name": "api_key",
+              "value": "x"
+            },
+            {
+              "name": "ads",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -416,
+        720
+      ],
+      "id": "c7abf296-aa93-4754-8cdb-065ae84fd201",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/apify~facebook-ads-scraper/run-sync-get-dataset-items?token=apify_api_x",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"startUrls\": [\n    { \"url\": \"{{ $json.competitor_name }}\" }\n  ],\n  \"resultsLimit\": 5,\n  \"activeStatus\": \"active\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1072,
+        1136
+      ],
+      "id": "f9fb995f-aed2-427d-89c0-b7b2374b6086",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.snapshot.cards[0].videoHdUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -624,
+        1040
+      ],
+      "id": "f0dda41e-ac86-4c76-964f-41e838e539af",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e965d065-a5aa-412e-8cbe-89dbc9a8333e",
+              "leftValue": "={{ $binary.data.mimeType }}",
+              "rightValue": "video",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -400,
+        1040
+      ],
+      "id": "ce198998-5403-4a21-b7a6-10bd32486f30",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an elite Meta Ads Analyst.\n\nAnalyze the provided ad analysis text. The ad may be a video or an image.\n\nINPUT:{{ $json.analysis_text }}\n\n\nReturn ONLY valid JSON.\nDo not use markdown.\nDo not add explanations outside the JSON.\nDo not wrap the JSON in code blocks.\nAll fields are required.\nIf information is missing, write \"غير واضح\".\n\nRequired JSON format:\n{\n  \"hook_transcript\": \"string\",\n  \"visual_strategy\": \"string\",\n  \"copywriting_message\": \"string\",\n  \"psychological_trigger\": \"string\",\n  \"target_audience\": \"string\",\n  \"call_to_action\": \"string\",\n  \"evaluation_score\": 0,\n  \"reasoning\": \"string\",\n  \"improvement_suggestion\": \"string\"\n}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        656,
+        1136
+      ],
+      "id": "ced19b66-6588-4ba0-a871-9716ea2079a0",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        656,
+        1360
+      ],
+      "id": "4917f74f-b85a-4ada-a997-ae6a40623e9d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "x",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"hook_transcript\": {\n      \"type\": \"string\"\n    },\n    \"visual_strategy\": {\n      \"type\": \"string\"\n    },\n    \"copywriting_message\": {\n      \"type\": \"string\"\n    },\n    \"psychological_trigger\": {\n      \"type\": \"string\"\n    },\n    \"target_audience\": {\n      \"type\": \"string\"\n    },\n    \"call_to_action\": {\n      \"type\": \"string\"\n    },\n    \"evaluation_score\": {\n      \"type\": \"number\"\n    },\n    \"reasoning\": {\n      \"type\": \"string\"\n    },\n    \"improvement_suggestion\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"hook_transcript\",\n    \"visual_strategy\",\n    \"copywriting_message\",\n    \"psychological_trigger\",\n    \"target_audience\",\n    \"call_to_action\",\n    \"evaluation_score\",\n    \"reasoning\",\n    \"improvement_suggestion\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        1360
+      ],
+      "id": "72b15b11-5418-42f9-8124-9c50a12f173b",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "447069d7-1d13-4b3a-a04e-b0191e7678a8",
+              "name": "competitor_name",
+              "value": "={{ $json.body.facebook_url }}",
+              "type": "string"
+            },
+            {
+              "id": "da62a5b4-27bb-47d9-94c1-3c36232d6439",
+              "name": "request_id",
+              "value": "={{ $json.body.request_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1296,
+        1136
+      ],
+      "id": "837e5c55-e5a5-48e2-8b31-01372334e7fc",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "jsCode": "let agentOutput = $json.output;\n\nif (typeof agentOutput === 'string') {\n  try {\n    agentOutput = JSON.parse(agentOutput);\n  } catch (e) {\n    agentOutput = {};\n  }\n}\n\nlet source = $('HTTP Request').item?.json || {};\n\nlet competitorName = $('Edit Fields1').item?.json?.competitor_name || \"مجهول\";\nlet requestId = $('Edit Fields1').item?.json?.request_id || $('Webhook').first().json.body.request_id;\n\nlet videoUrl =\n  source.snapshot?.videos?.[0]?.videoHdUrl ||\n  source.snapshot?.cards?.[0]?.videoHdUrl ||\n  null;\n\nlet imageUrl =\n  source.snapshot?.cards?.[0]?.originalImageUrl ||\n  source.snapshot?.cards?.[0]?.resizedImageUrl ||\n  source.snapshot?.images?.[0]?.originalImageUrl ||\n  source.snapshot?.images?.[0]?.url ||\n  null;\n\nlet mediaUrl = videoUrl || imageUrl || \"بدون رابط\";\n\nreturn {\n  json: {\n    request_id: requestId,\n\n    competitor_name: competitorName,\n    platform: \"Meta\",\n\n    raw_ad_text:\n      agentOutput.copywriting_message ||\n      agentOutput.hook_transcript ||\n      \"غير واضح\",\n\n    media_url: mediaUrl,\n\n    ad_link:\n      source.snapshot?.link_url ||\n      source.snapshot?.ctaUrl ||\n      competitorName,\n\n    ai_offer:\n      agentOutput.copywriting_message ||\n      \"غير واضح\",\n\n    ai_keywords: [\n      agentOutput.psychological_trigger || \"غير واضح\",\n      agentOutput.target_audience || \"غير واضح\"\n    ],\n\n    ai_cta:\n      agentOutput.call_to_action ||\n      \"غير واضح\",\n\n    analysis: agentOutput\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        1136
+      ],
+      "id": "0a3802ae-6725-4bdc-b0dd-554f8097edc2",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "start-analysis",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -944,
+        720
+      ],
+      "id": "73a95dfc-1b38-4a33-b95d-53e8d95cf49e",
+      "name": "Webhook",
+      "webhookId": "397f3d25-fded-4bda-bb98-2bc7b00477ba"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=أنت خبير محترف في التسويق الرقمي، كتابة الإعلانات (Copywriting)، وتحليل المنافسين.\nمهمتك هي تحليل إعلان رقمي لمنافس يعمل على منصة {{ $json.platform }}، واستخراج رؤى تسويقية قابلة للتنفيذ لتطوير حملاتنا الإعلانية لتكون أكثر قوة وتأثيراً.\n\nإليك بيانات الإعلان المتاحة:\n\nنص الإعلان (Ad Copy): {{ $json.ad_text }}\n\nالرابط المرفق للإعلان: {{ $json.media_url }}\n\nبناءً على هذه البيانات، قم بتحليل الإعلان وتعبئة الحقول المطلوبة بدقة وعمق تسويقي، مع التركيز على استخراج زوايا بيعية يمكننا استغلالها.\n\nملاحظة هامة جداً: يجب أن يكون ردك حصرياً بصيغة JSON متوافق مع الهيكلية المطلوبة. يُمنع منعاً باتاً كتابة أي مقدمات مثل 'بالتأكيد' أو أي نصوص خارج كائن الـ JSON.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        656,
+        640
+      ],
+      "id": "f620b332-7c6c-4816-9b0e-2e9998291e61",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        656,
+        864
+      ],
+      "id": "3d1358fb-8b41-4e74-9525-9fab4ff7c622",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "x",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"competitor_name\": { \"type\": \"string\", \"description\": \"اسم المنافس أو الدومين\" },\n    \"ai_offer\": { \"type\": \"string\", \"description\": \"العرض البيعي أو الميزة التنافسية في الإعلان\" },\n    \"ai_keywords\": { \"type\": \"array\", \"items\": { \"type\": \"string\" }, \"description\": \"الكلمات المفتاحية المستهدفة\" },\n    \"ai_cta\": { \"type\": \"string\", \"description\": \"الإجراء المطلوب من العميل CTA\" }\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        864
+      ],
+      "id": "73c3247d-1885-4913-9eea-24b7942829e6",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        1040
+      ],
+      "id": "5580cfcc-b1f4-4287-bb4c-6e5e307049ee",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "أنت خبير محترف في تحليل الإعلانات المرئية. قم بمشاهدة هذا الفيديو الإعلاني بدقة، واستخرج البيانات التالية:\n\nاقرأ جميع النصوص المكتوبة على الشاشة (On-screen text) واكتبها.\n\nصف المنتج أو الخدمة التي تظهر في الفيديو بوضوح.\n\nما هي الزاوية التسويقية (Hook) البصرية المستخدمة لجذب الانتباه؟\n\nما هو الإجراء المطلوب (CTA) الذي يعرضه الفيديو؟\nملاحظة: الفيديو قد يحتوي على موسيقى فقط، تجاهل الصوت وركز كلياً على المشاهد البصرية والنصوص.",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        48,
+        1040
+      ],
+      "id": "e62495cf-0753-4887-93ea-d34194ed2a34",
+      "name": "Analyze video",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "x",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "11bc0ff5-813b-4e9f-b08a-62ddffe63a78",
+              "leftValue": "={{ $json.snapshot.videos?.[0]?.videoHdUrl }}",
+              "rightValue": "={{ $json.snapshot.videos[0].videoHdUrl }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -896,
+        1136
+      ],
+      "id": "c2c86224-5a59-42a6-b9ab-c86ff099d1f2",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.snapshot.cards?.[0]?.originalImageUrl || $json.snapshot.cards?.[0]?.resizedImageUrl || $json.snapshot.images?.[0]?.originalImageUrl || $json.snapshot.images?.[0]?.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -400,
+        1232
+      ],
+      "id": "8290d9c1-b787-45e4-8feb-e5b1896a7ee8",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "text": "أنت خبير محترف في تحليل إعلانات Meta Ads.\n\nحلل هذه الصورة الإعلانية بدقة واستخرج:\n\n1. النصوص الظاهرة داخل الصورة.\n2. المنتج أو الخدمة المعروضة.\n3. الزاوية التسويقية المستخدمة.\n4. الجمهور المستهدف.\n5. المشاعر أو الدوافع النفسية المستخدمة.\n6. الـ CTA إن وجد.\n7. تقييم الإعلان من 1 إلى 10 مع السبب.\n\nركز على العناصر البصرية، الألوان، ترتيب التصميم، وضوح الرسالة، وقوة الإعلان.",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        48,
+        1232
+      ],
+      "id": "339f2c4d-1cf5-4158-a9c4-d883c7cfb293",
+      "name": "Analyze an image",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "x",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        1232
+      ],
+      "id": "ed4a9357-1467-46e8-8872-f760177abd52",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "447069d7-1d13-4b3a-a04e-b0191e7678a8",
+              "name": "analysis_text",
+              "value": "={{ $json.content?.parts?.[0]?.text || $json.text || $json.output || \"لا يوجد تحليل\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        1136
+      ],
+      "id": "bfdb8212-d49f-4c82-8b32-dea5f35f8bcc",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"processing\",\n  \"message\": \"جاري التحليل\"\n}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -1296,
+        720
+      ],
+      "id": "b9c989c9-53bc-4ec4-943e-96ef763f49fd",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "poll-results",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -608,
+        224
+      ],
+      "id": "a5e72af5-2312-4a23-8fdd-810f6c8dbcc1",
+      "name": "Webhook1",
+      "webhookId": "397f3d25-fded-4bda-bb98-2bc7b00477ba"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        144,
+        224
+      ],
+      "id": "980146b6-44ba-4ae3-bce3-82fee4c3a3c3",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json;\n\nconst ads =\n  data.ads ||\n  data.top_ads ||\n  data.bottom_ads ||\n  data.inline_ads ||\n  data.ad_results ||\n  [];\n\nif (!Array.isArray(ads) || ads.length === 0) {\n  return [\n    {\n      json: {\n        platform: \"Google Ads\",\n        competitor_name: \"غير معروف\",\n        ad_text: \"لا توجد إعلانات مدفوعة ظاهرة لهذه الكلمة المفتاحية\",\n        media_url: \"\",\n        no_ads_found: true\n      }\n    }\n  ];\n}\n\nreturn ads.map(ad => {\n  const title = ad.title || \"\";\n  const snippet = ad.snippet || ad.description || \"\";\n  const link = ad.link || ad.tracking_link || ad.displayed_link || \"\";\n\n  return {\n    json: {\n      platform: \"Google Ads\",\n      competitor_name: ad.source || ad.domain || ad.displayed_link || \"غير معروف\",\n      ad_text: `${title}\\n${snippet}`.trim(),\n      media_url: link,\n      no_ads_found: false\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        720
+      ],
+      "id": "0c587016-402e-46c6-8f23-b1c5a8a56b6c",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "competitor_ads",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "request_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.request_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        224
+      ],
+      "id": "45e4cc3f-263d-4b92-ae56-7dce4ecf91c5",
+      "name": "Get many rows",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "x",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input\n  .all()\n  .map(item => item.json)\n  .filter(row => row && row.platform);\n\nconst hasGoogle = rows.some(row => row.platform === \"Google Ads\");\nconst hasMeta = rows.some(row => row.platform === \"Meta\");\n\nif (hasGoogle && hasMeta) {\n  return [\n    {\n      json: {\n        status: \"done\",\n        data: rows\n      }\n    }\n  ];\n}\n\nreturn [\n  {\n    json: {\n      status: \"pending\",\n      current_count: rows.length,\n      has_google: hasGoogle,\n      has_meta: hasMeta\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        224
+      ],
+      "id": "e517e212-8482-42df-a505-03f9f907039c",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 1120,
+        "width": 2944
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1456,
+        512
+      ],
+      "typeVersion": 1,
+      "id": "f0d0a93f-2a61-47af-8854-e02cdcf8414c",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 992,
+        "width": 544,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        496,
+        560
+      ],
+      "typeVersion": 1,
+      "id": "ef882d71-de6e-4736-bd77-96aab9f0e233",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 768,
+        "width": 1152,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -704,
+        656
+      ],
+      "typeVersion": 1,
+      "id": "71a2200d-efe5-4ece-bf12-434b3d2bbd3c",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 752,
+        "width": 592,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1360,
+        640
+      ],
+      "typeVersion": 1,
+      "id": "be4dec87-4a4f-4e8f-b42f-18eca9d62ac4",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 352,
+        "width": 1488,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -864,
+        112
+      ],
+      "typeVersion": 1,
+      "id": "2f6b046b-4d19-4581-b8bc-e80dfa98ec08",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 192,
+        "width": 1248
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -768,
+        192
+      ],
+      "typeVersion": 1,
+      "id": "7897de83-9abc-4afe-be73-fa2eec6e9b75",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 736,
+        "color": "#990A0A"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1072,
+        608
+      ],
+      "typeVersion": 1,
+      "id": "713fb1d1-cfd8-4d0b-89d5-01236d681291",
+      "name": "Sticky Note6"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Analyze video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze video": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze an image": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "Analyze an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Get many rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d3f3fe4c-e334-4525-9b15-5b2f1ef68815",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3482c1a56b50bbdaf2c4ffce56604fbf7a3e7b5c875918d83eea91ad7a449d85"
+  },
+  "id": "yWiKBuLnx9gqtIEa",
+  "tags": []
+}
